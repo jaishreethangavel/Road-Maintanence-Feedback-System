@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — RoadWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body class="admin-dashboard-page">
+
+  <!-- ── Top Navigation ─────────────────────────────── -->
+  <nav class="admin-nav">
+    <div class="nav-inner">
+      <div class="logo">
+        <span class="logo-icon">🛣️</span>
+        <span class="logo-text">RoadWatch <span class="admin-badge">Admin</span></span>
+      </div>
+      <div class="nav-actions">
+        <a href="/" class="nav-link" target="_blank">View Site →</a>
+        <a href="/admin/logout" class="btn-logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-wrapper">
+
+    <!-- ── Stats Bar ───────────────────────────────────── -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">{{ complaints | length }}</div>
+        <div class="stat-label">Total Complaints</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-num">{{ complaints | selectattr('status', 'equalto', 'Pending') | list | length }}</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card inprogress">
+        <div class="stat-num">{{ complaints | selectattr('status', 'equalto', 'In Progress') | list | length }}</div>
+        <div class="stat-label">In Progress</div>
+      </div>
+      <div class="stat-card resolved">
+        <div class="stat-num">{{ complaints | selectattr('status', 'equalto', 'Resolved') | list | length }}</div>
+        <div class="stat-label">Resolved</div>
+      </div>
+    </div>
+
+    <!-- ── Page Header ────────────────────────────────── -->
+    <div class="dashboard-header">
+      <h1>All Complaints</h1>
+      <p>Manage and update the status of submitted road complaints.</p>
+    </div>
+
+    <!-- ── Flash Messages ─────────────────────────────── -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- ── Complaints List ────────────────────────────── -->
+    {% if complaints %}
+      <div class="complaints-grid">
+        {% for c in complaints %}
+        <div class="complaint-card" id="card-{{ c.id }}">
+
+          <!-- Card Header -->
+          <div class="card-header">
+            <div class="card-meta">
+              <span class="card-id">#{{ c.id }}</span>
+              <span class="card-date">{{ c.submitted_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+            </div>
+            <!-- Status Badge -->
+            <span class="status-badge status-{{ c.status | replace(' ', '-') | lower }}" id="badge-{{ c.id }}">
+              {% if c.status == 'Pending' %}⏳{% elif c.status == 'In Progress' %}🔧{% else %}✅{% endif %}
+              {{ c.status }}
+            </span>
+          </div>
+
+          <!-- Citizen Info -->
+          <div class="card-citizen">
+            <div class="citizen-avatar">{{ c.citizen.name[0].upper() }}</div>
+            <div>
+              <div class="citizen-name">{{ c.citizen.name }}</div>
+              <div class="citizen-label">Submitted by</div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="card-description">
+            <p>{{ c.description }}</p>
+          </div>
+
+          <!-- Image -->
+          {% if c.image_file %}
+          <div class="card-image-wrap">
+            <img src="{{ url_for('static', filename='uploads/' + c.image_file) }}"
+                 alt="Road issue photo"
+                 class="card-image"
+                 onclick="openLightbox(this.src)"/>
+            <span class="img-hint">Click to enlarge</span>
+          </div>
+          {% else %}
+          <div class="card-no-image">📷 No photo uploaded</div>
+          {% endif %}
+
+          <!-- Map (only if location was provided) -->
+          {% if c.latitude and c.longitude %}
+          <div class="card-map-wrap">
+            <div class="map-label">📍 Reported Location</div>
+            <div class="card-map" id="map-{{ c.id }}"
+                 data-lat="{{ c.latitude }}"
+                 data-lon="{{ c.longitude }}">
+            </div>
+          </div>
+          {% else %}
+          <div class="card-no-location">📍 No location provided</div>
+          {% endif %}
+
+          <!-- Status Update -->
+          <div class="card-footer">
+            <label class="status-label" for="status-{{ c.id }}">Update Status:</label>
+            <div class="status-control">
+              <select id="status-{{ c.id }}" class="status-select" data-id="{{ c.id }}">
+                <option value="Pending"     {% if c.status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>🔧 In Progress</option>
+                <option value="Resolved"    {% if c.status == 'Resolved' %}selected{% endif %}>✅ Resolved</option>
+              </select>
+              <button class="btn-update" onclick="updateStatus({{ c.id }})">Save</button>
+            </div>
+            <span class="update-msg" id="msg-{{ c.id }}"></span>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Empty state -->
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h3>No complaints yet</h3>
+        <p>When citizens submit road issues, they'll appear here.</p>
+        <a href="/" class="btn-submit" target="_blank">View Citizen Form →</a>
+      </div>
+    {% endif %}
+
+  </div><!-- /dashboard-wrapper -->
+
+  <!-- ── Lightbox for image zoom ────────────────────── -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img src="" id="lightboxImg" alt="Full size image"/>
+    <span class="lightbox-close">✕</span>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

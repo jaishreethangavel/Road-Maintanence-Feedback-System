@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Report an Issue — RoadWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body class="user-page">
+
+  <!-- Header with citizen info -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🛣️</span>
+        <span class="logo-text">RoadWatch</span>
+      </div>
+      <nav class="header-nav">
+        <a href="/" class="nav-pill active">+ New Complaint</a>
+        <a href="/my-complaints" class="nav-pill">My Complaints</a>
+        <div class="user-chip">
+          <span class="user-avatar">{{ citizen.name[0].upper() }}</span>
+          <span class="user-name">{{ citizen.name }}</span>
+        </div>
+        <a href="/logout" class="nav-pill logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-content">
+      <p class="hero-tag">Hello, {{ citizen.name.split()[0] }} 👋</p>
+      <h1 class="hero-title">Report a<br/><span class="accent">Road Issue</span></h1>
+      <p class="hero-sub">Spot a pothole or damaged road? Report it below and help your community.</p>
+    </div>
+    <div class="hero-visual">
+      <div class="visual-card"><div class="vc-icon">⚠️</div><div class="vc-label">Pothole</div></div>
+      <div class="visual-card"><div class="vc-icon">🚧</div><div class="vc-label">Road Damage</div></div>
+      <div class="visual-card"><div class="vc-icon">🪨</div><div class="vc-label">Debris</div></div>
+    </div>
+  </section>
+
+  <main class="main-content">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">
+          <span>{% if cat=='success' %}✅{% elif cat=='error' %}❌{% else %}ℹ️{% endif %}</span>
+          {{ msg }}
+        </div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="form-card">
+      <div class="form-card-header">
+        <h2>Submit a Complaint</h2>
+        <p>Submitting as <strong style="color:#E85D26">{{ citizen.name }}</strong> — <a href="/logout" style="color:rgba(255,255,255,0.5);font-size:0.82rem">Not you?</a></p>
+      </div>
+
+      <form action="/submit" method="POST" enctype="multipart/form-data" class="complaint-form">
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">Describe the Issue <span class="req">*</span></label>
+          <textarea id="description" name="description" rows="4"
+            placeholder="e.g. Large pothole near the school gate, approximately 1 foot wide..." required></textarea>
+        </div>
+
+        <!-- Image Upload -->
+        <div class="form-group">
+          <label for="image">Upload Photo <span class="optional">(optional but helpful)</span></label>
+          <div class="file-drop-zone" id="dropZone">
+            <input type="file" id="image" name="image" accept="image/*" class="file-input"/>
+            <div class="drop-content">
+              <span class="drop-icon">📷</span>
+              <p>Click to select a photo or drag & drop</p>
+              <span class="file-name-display" id="fileNameDisplay">No file chosen</span>
+            </div>
+          </div>
+          <img id="imagePreview" class="image-preview hidden" src="" alt="Preview"/>
+        </div>
+
+        <!-- Location -->
+        <div class="form-group">
+          <label>Location <span class="optional">(auto-detected)</span></label>
+          <div class="location-row">
+            <button type="button" id="getLocationBtn" class="btn-location">📍 Detect My Location</button>
+            <span class="location-status" id="locationStatus">Not detected yet</span>
+          </div>
+          <input type="hidden" id="latitude" name="latitude"/>
+          <input type="hidden" id="longitude" name="longitude"/>
+          <div id="locationMap" class="location-map hidden"></div>
+        </div>
+
+        <button type="submit" class="btn-submit">
+          <span>Submit Complaint</span>
+          <span class="btn-arrow">→</span>
+        </button>
+
+      </form>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>RoadWatch &copy; 2024 — Making roads safer, together.</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/user.js') }}"></script>
+</body>
+</html>

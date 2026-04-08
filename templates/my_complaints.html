@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Complaints — RoadWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body class="user-page">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🛣️</span>
+        <span class="logo-text">RoadWatch</span>
+      </div>
+      <nav class="header-nav">
+        <a href="/" class="nav-pill">+ New Complaint</a>
+        <a href="/my-complaints" class="nav-pill active">My Complaints</a>
+        <div class="user-chip">
+          <span class="user-avatar">{{ citizen.name[0].upper() }}</span>
+          <span class="user-name">{{ citizen.name }}</span>
+        </div>
+        <a href="/logout" class="nav-pill logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content wide">
+
+    <!-- Page heading -->
+    <div class="page-heading">
+      <h1>My Complaints</h1>
+      <p>Showing all complaints submitted by <strong>{{ citizen.name }}</strong></p>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <!-- Summary badges -->
+    {% if complaints %}
+    <div class="my-stats">
+      <div class="my-stat">
+        <span class="my-stat-num">{{ complaints | length }}</span>
+        <span class="my-stat-label">Total</span>
+      </div>
+      <div class="my-stat pending-dot">
+        <span class="my-stat-num">{{ complaints | selectattr('status', 'equalto', 'Pending') | list | length }}</span>
+        <span class="my-stat-label">Pending</span>
+      </div>
+      <div class="my-stat inprogress-dot">
+        <span class="my-stat-num">{{ complaints | selectattr('status', 'equalto', 'In Progress') | list | length }}</span>
+        <span class="my-stat-label">In Progress</span>
+      </div>
+      <div class="my-stat resolved-dot">
+        <span class="my-stat-num">{{ complaints | selectattr('status', 'equalto', 'Resolved') | list | length }}</span>
+        <span class="my-stat-label">Resolved</span>
+      </div>
+    </div>
+
+    <!-- Complaints list -->
+    <div class="my-complaints-list">
+      {% for c in complaints %}
+      <div class="my-complaint-card">
+
+        <!-- Top row: ID, date, status -->
+        <div class="mc-header">
+          <div class="mc-meta">
+            <span class="card-id">#{{ c.id }}</span>
+            <span class="card-date">{{ c.submitted_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+          </div>
+          <span class="status-badge status-{{ c.status | replace(' ', '-') | lower }}">
+            {% if c.status == 'Pending' %}⏳
+            {% elif c.status == 'In Progress' %}🔧
+            {% else %}✅{% endif %}
+            {{ c.status }}
+          </span>
+        </div>
+
+        <!-- Description -->
+        <div class="mc-body">
+          <p class="mc-description">{{ c.description }}</p>
+
+          <!-- Image + Map side by side -->
+          <div class="mc-media">
+            {% if c.image_file %}
+            <div class="mc-image-wrap">
+              <img src="{{ url_for('static', filename='uploads/' + c.image_file) }}"
+                   class="mc-image" alt="Issue photo"
+                   onclick="openLightbox(this.src)"/>
+              <span class="img-hint">Click to enlarge</span>
+            </div>
+            {% endif %}
+
+            {% if c.latitude and c.longitude %}
+            <div class="mc-map-wrap">
+              <div class="map-label">📍 Reported Location</div>
+              <div class="card-map" id="map-{{ c.id }}"
+                   data-lat="{{ c.latitude }}"
+                   data-lon="{{ c.longitude }}">
+              </div>
+            </div>
+            {% endif %}
+          </div><!-- /mc-media -->
+
+        </div><!-- /mc-body -->
+
+        <!-- Status timeline -->
+        <div class="mc-timeline">
+          <div class="timeline-step {% if c.status in ['Pending','In Progress','Resolved'] %}done{% endif %}">
+            <div class="ts-dot"></div>
+            <div class="ts-label">Submitted</div>
+          </div>
+          <div class="timeline-line {% if c.status in ['In Progress','Resolved'] %}done{% endif %}"></div>
+          <div class="timeline-step {% if c.status in ['In Progress','Resolved'] %}done{% endif %}">
+            <div class="ts-dot"></div>
+            <div class="ts-label">In Progress</div>
+          </div>
+          <div class="timeline-line {% if c.status == 'Resolved' %}done{% endif %}"></div>
+          <div class="timeline-step {% if c.status == 'Resolved' %}done{% endif %}">
+            <div class="ts-dot"></div>
+            <div class="ts-label">Resolved</div>
+          </div>
+        </div>
+
+      </div><!-- /my-complaint-card -->
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- Empty state -->
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <h3>No complaints yet</h3>
+      <p>You haven't submitted any road complaints. Spot an issue? Report it!</p>
+      <a href="/" class="btn-submit">Report a Road Issue →</a>
+    </div>
+    {% endif %}
+
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img src="" id="lightboxImg" alt="Full size"/>
+    <span class="lightbox-close">✕</span>
+  </div>
+
+  <footer class="site-footer">
+    <p>RoadWatch &copy; 2024 — Making roads safer, together.</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

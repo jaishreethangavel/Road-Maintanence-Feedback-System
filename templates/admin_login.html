@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login — RoadWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body class="admin-login-page">
+
+  <div class="login-wrapper">
+
+    <!-- Left Panel — Branding -->
+    <div class="login-brand">
+      <div class="brand-content">
+        <div class="brand-logo">🛣️</div>
+        <h1 class="brand-name">RoadWatch</h1>
+        <p class="brand-tagline">Admin Control Panel</p>
+        <div class="brand-features">
+          <div class="bf-item"><span>📋</span> View all complaints</div>
+          <div class="bf-item"><span>🗺️</span> Location maps</div>
+          <div class="bf-item"><span>🔄</span> Update statuses</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel — Login Form -->
+    <div class="login-form-panel">
+      <div class="login-form-inner">
+        <h2>Welcome Back</h2>
+        <p class="login-subtitle">Sign in to manage road complaints</p>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">
+                <span>{% if category == 'error' %}❌{% else %}ℹ️{% endif %}</span>
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/admin" method="POST" class="login-form">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" placeholder="admin" required autofocus/>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="••••••••" required/>
+          </div>
+          <button type="submit" class="btn-submit full-width">
+            <span>Sign In</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </form>
+
+        <div class="login-hint">
+          <p>Default credentials: <code>admin</code> / <code>admin123</code></p>
+        </div>
+
+        <a href="/" class="back-link">← Back to Citizen Portal</a>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

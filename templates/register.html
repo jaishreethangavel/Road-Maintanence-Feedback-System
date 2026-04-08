@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — RoadWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body class="auth-page">
+
+  <div class="auth-wrapper">
+
+    <!-- Left branding panel -->
+    <div class="auth-brand">
+      <div class="brand-content">
+        <div class="brand-logo">🛣️</div>
+        <h1 class="brand-name">RoadWatch</h1>
+        <p class="brand-tagline">Citizen Road Reporting Portal</p>
+        <div class="brand-features">
+          <div class="bf-item"><span>📝</span> Report potholes & road damage</div>
+          <div class="bf-item"><span>📷</span> Upload photos as evidence</div>
+          <div class="bf-item"><span>📍</span> Pin exact location on map</div>
+          <div class="bf-item"><span>🔔</span> Track your complaint status</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right form panel -->
+    <div class="auth-form-panel">
+      <div class="auth-form-inner">
+
+        <div class="auth-form-header">
+          <h2>Create Account</h2>
+          <p>Join RoadWatch and help fix your city's roads</p>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}{% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">
+              <span>{% if cat=='success' %}✅{% elif cat=='error' %}❌{% else %}ℹ️{% endif %}</span>
+              {{ msg }}
+            </div>
+          {% endfor %}{% endif %}
+        {% endwith %}
+
+        <form action="/register" method="POST" class="auth-form">
+
+          <div class="form-group">
+            <label for="name">Full Name <span class="req">*</span></label>
+            <input type="text" id="name" name="name" placeholder="e.g. Aswath Kumar" required/>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address <span class="req">*</span></label>
+            <input type="email" id="email" name="email" placeholder="you@email.com" required/>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password <span class="req">*</span></label>
+            <div class="input-with-toggle">
+              <input type="password" id="password" name="password"
+                     placeholder="At least 6 characters" required minlength="6"/>
+              <button type="button" class="toggle-pw" onclick="togglePw('password', this)">👁</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password <span class="req">*</span></label>
+            <div class="input-with-toggle">
+              <input type="password" id="confirm_password" name="confirm_password"
+                     placeholder="Repeat your password" required/>
+              <button type="button" class="toggle-pw" onclick="togglePw('confirm_password', this)">👁</button>
+            </div>
+            <!-- Live match indicator -->
+            <span class="pw-match-msg" id="pwMatchMsg"></span>
+          </div>
+
+          <button type="submit" class="btn-submit full-width">
+            <span>Create My Account</span>
+            <span class="btn-arrow">→</span>
+          </button>
+
+        </form>
+
+        <p class="auth-switch">
+          Already have an account?
+          <a href="/login">Sign in here →</a>
+        </p>
+
+      </div>
+    </div>
+
+  </div><!-- /auth-wrapper -->
+
+  <script>
+    // Toggle password visibility
+    function togglePw(fieldId, btn) {
+      const input = document.getElementById(fieldId);
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        input.type = "password";
+        btn.textContent = "👁";
+      }
+    }
+
+    // Live password match check
+    const pw      = document.getElementById("password");
+    const confirm = document.getElementById("confirm_password");
+    const msg     = document.getElementById("pwMatchMsg");
+
+    function checkMatch() {
+      if (!confirm.value) { msg.textContent = ""; return; }
+      if (pw.value === confirm.value) {
+        msg.textContent = "✅ Passwords match";
+        msg.style.color = "#2D9E6B";
+      } else {
+        msg.textContent = "❌ Passwords don't match";
+        msg.style.color = "#D63C3C";
+      }
+    }
+    pw.addEventListener("input", checkMatch);
+    confirm.addEventListener("input", checkMatch);
+  </script>
+</body>
+</html>
